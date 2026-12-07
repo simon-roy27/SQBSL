@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moniteur</title>
+<style>
+:root{--fs:14px;--pad:0px;--fond:#f4f6f9;--carte:#ffffff;--texte:#1f2937;--gris:#64748b;--bleu:#0a4d8c;--entete:#e8f1fa;--bord:#cbd5e1;--police:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--fond);color:var(--texte);font:var(--fs)/1.25 var(--police);overflow:hidden}
+body.defile{overflow-y:auto}
+input{font:inherit}
+#contenu{display:block}
+#gim{display:none;height:2.7em;margin-top:.4em;color:#fff;background:#b91c1c;font-weight:700;font-size:1.6em;align-items:center;overflow:hidden;animation:pouls 2s ease-in-out infinite}
+#gim.on{display:flex}
+#gim .lg{display:inline-flex;align-items:center;vertical-align:middle;height:2.3em;margin-right:.8em}
+#gim .lg img{height:2em;width:auto}
+#gim .txt{vertical-align:middle}
+#gim .def{flex:1;overflow:hidden;white-space:nowrap}
+#gim .def>span{display:inline-block;padding-left:100%;animation:defile 20s linear infinite}
+#gim .ouv{display:none;flex:1;text-align:center;letter-spacing:.08em}
+#gim.flash{animation:alterne .8s step-end infinite}
+#gim.flash .def{display:none}
+#gim.flash .ouv{display:block}
+@keyframes pouls{0%,100%{background:#b91c1c}50%{background:#7f1d1d}}
+@keyframes alterne{0%{background:#b91c1c}50%{background:#1d4ed8}}
+@keyframes defile{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#bas.cache{display:none}
+#tete{background:var(--bleu);color:#fff;display:flex;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;align-items:center;font-size:13.33px;line-height:1.25}
+#tete .titre,#tete .ct,#tete .sync,#tete button{flex:none}
+#tete.mini .ct,#tete.mini .sync{display:none}
+#tete .titre{font-weight:700;margin:6px 10px}
+#tete .ct{margin:6px 10px}
+#contacts{display:contents}
+#tete .sync{margin:0 8px 0 auto}
+button{background:var(--entete);color:var(--bleu);border:0;padding:3px 10px;cursor:pointer;font:inherit}
+button:hover{background:var(--bord)}
+#tete button{margin:5px 3px}
+button.gim{background:#b91c1c;color:#fff;font-weight:700}
+button.gim:hover{background:#991b1b}
+#b-pe{background:var(--bleu);color:var(--entete);border:1px solid var(--entete)}
+#b-pe:hover{background:var(--entete);color:var(--bleu)}
+#b-menu{display:none}
+#tete.compact .opt{display:none}
+#tete.compact #b-menu{display:inline-block}
+#menu{position:fixed;z-index:20;background:var(--entete);border:1px solid var(--bord);font-size:13.33px;display:flex;flex-direction:column;max-height:90vh;overflow:auto}
+#menu button{margin:0;text-align:left;white-space:nowrap;background:var(--entete)}
+#menu button:hover{background:var(--bord)}
+#etat{margin:.3em .6em 0;padding:.15em .6em;font-weight:700;display:none;border-radius:3px}
+section{margin:.35em .6em 0}
+table{width:100%;border-collapse:collapse;background:var(--carte)}
+th{background:var(--entete);color:var(--bleu);text-align:left;padding:.25em .4em;border:1px solid var(--bord);font-weight:700}
+td{padding:calc(.2em + var(--pad)) .4em;border:1px solid var(--bord)}
+#t-files{--pad:var(--padq,0px)}
+#t-agents{--pad:var(--pada,0px)}
+#sep{height:10px;margin:.15em .6em 0;cursor:row-resize;touch-action:none;display:flex;align-items:center}
+#sep::before{content:"";flex:1;height:2px;background:var(--gris)}
+#sep:hover::before,#sep.on::before{height:4px;background:var(--bleu)}
+td.n{white-space:nowrap}
+tr.titre td{background:var(--entete);color:var(--bleu);font-weight:700}
+.gras td{font-weight:700}
+#legende{display:flex;flex-wrap:wrap;gap:.25em;margin:.4em .6em 0}
+#legende span{padding:.1em .6em;border-radius:3px;font-size:.9em}
+#octo{display:flex;flex-wrap:wrap;gap:.1em 1.2em;margin:.35em .6em 0}
+#octo span{white-space:nowrap}
+#pied{display:flex;align-items:center;justify-content:center;gap:.6em;margin:.4em .6em;color:var(--gris);flex-wrap:wrap;text-align:center}
+#pied img{height:2.6em;width:auto}
+#msg{margin:.3em .6em 0;padding:.1em .5em;background:var(--entete);color:var(--bleu);font-weight:700;display:none}
+dialog{border:1px solid var(--bord);border-radius:6px;background:var(--carte);color:var(--texte);max-width:90vw;padding:1em}
+dialog::backdrop{background:#0008}
+dialog textarea{width:min(26em,80vw);padding:.3em;background:var(--fond);color:var(--texte);border:1px solid var(--bord);font:inherit}
+dialog select{padding:.3em;background:var(--fond);color:var(--texte);border:1px solid var(--bord);font:inherit}
+dialog input{width:min(26em,80vw);padding:.3em;background:var(--fond);color:var(--texte);border:1px solid var(--bord)}
+dialog .btns{display:flex;gap:.5em;justify-content:flex-end;margin-top:.8em}
+</style>
+</head>
+<body>
+<div id="contenu">
+  <div id="tete"><span class="titre" id="titre">Moniteur</span><span id="contacts"></span><span class="sync" id="sync"></span>
+    <button class="gim" id="b-gim">Démarrer GIM</button><button class="gim" id="b-mod" hidden>Modifier la GIM</button>
+    <button id="b-pe" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path id="pe-ico" d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4"/></svg></button>
+    <button class="opt" id="b-aj"></button><button class="opt" id="b-moins">A−</button><button class="opt" id="b-plus">A+</button>
+    <button class="opt" id="b-theme">Thème : Auto</button><button class="opt" id="b-gras">Gras</button><button class="opt" id="b-police">Police ▾</button>
+    <button class="opt" id="b-ban">Bannière ✓</button><button class="opt" id="b-aide">Aide</button>
+    <button id="b-menu" title="Boutons">☰</button>
+  </div>
+  <div id="etat"></div>
+  <section><table id="t-files"><thead></thead><tbody></tbody></table></section>
+  <div id="sep" title="Glisser pour répartir l'espace entre Files et Agents (double-clic : automatique)"></div>
+  <section><table id="t-agents"><thead></thead><tbody></tbody></table></section>
+  <div id="bas"><div id="legende"></div>
+  <div id="octo"></div>
+  <div id="msg"></div>
+  <div id="pied"><img id="logo" alt="" hidden><span id="pied-txt"></span></div></div>
+  <div id="gim" role="alert"><div class="def"><span><i class="lg" id="gim-lg"><img id="gim-img" alt=""></i><span class="txt"></span></span></div><div class="ouv">OUVERTURE DE GIM</div></div>
+</div>
+
+<dialog id="d-gim">
+  <form method="dialog" id="f-gim">
+    <p><b id="gim-dlg">Démarrer la GIM ?</b><span id="gim-expl"><br>La bannière « GIM EN COURS » s'affichera sur cette page et sur les fenêtres du moniteur.</span></p>
+    <label>Titre (facultatif)<br><input id="gim-texte" maxlength="80" autocomplete="off" placeholder="ex. Panne de téléphonie"></label>
+    <p style="margin:.6em 0 0"><label>Description (facultatif)<br><textarea id="gim-desc" maxlength="300" rows="3" autocomplete="off" placeholder="ex. Tous les sites touchés, équipe réseau avisée"></textarea></label></p>
+    <p style="margin:.6em 0 0"><label>Vitesse de défilement<br><select id="gim-vit"><option value="3.5">Lente</option><option value="5">Normale</option><option value="7">Rapide</option><option value="10">Très rapide</option></select></label></p>
+    <div class="btns"><button type="button" id="gim-non">Annuler</button><button type="submit" class="gim" id="gim-ok">Démarrer la GIM</button></div>
+  </form>
+</dialog>
+<dialog id="d-fin">
+  <p><b>Terminer la GIM ?</b></p>
+  <div class="btns"><button type="button" id="fin-non">Non</button><button type="button" id="fin-oui" class="gim">Terminer la GIM</button></div>
+</dialog>
+<dialog id="d-aide">
+  <div id="aide-txt" style="max-width:34em"></div>
+  <div class="btns"><button type="button" id="aide-ok">Fermer</button></div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  const POLICES = ['Segoe UI', 'Calibri', 'Arial Narrow', 'Bahnschrift SemiCondensed', 'Bahnschrift Condensed', 'Consolas', 'Tahoma', 'Arial', 'Verdana'];
+  const MIN = 7, MAX = 40, NUM_Q = [2, 3, 4, 5, 6, 7, 8, 9], NUM_A = [3, 4];
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  let D = null, perdu = false, prefs = {theme: 'auto', gras: false, police: POLICES[0], ajuste: true, scale: 1, banniere: true, sep: null};
+  let fs = 14, padExtra = 0, sigGim = null, BASE = '', hPied = 0;
+  const nat = {libre: 0, q: 0};
+
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem('moniteur-page') || '{}')); } catch (e) {}
+  const sauver = () => { try { localStorage.setItem('moniteur-page', JSON.stringify(prefs)); } catch (e) {} };
+
+  const theme = () => prefs.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'Dark' : 'Light') : prefs.theme === 'dark' ? 'Dark' : 'Light';
+
+  function appliquerTheme() {
+    if (!D) return;
+    titreTheme();
+    const t = theme(), p = D.pal[t];
+    for (const k of ['fond', 'carte', 'texte', 'gris', 'bleu', 'entete', 'bord']) root.style.setProperty('--' + k, p[k]);
+    $('logo').src = BASE + (t === 'Dark' ? '/logo-dark.png' : '/logo.png');
+    $('legende').innerHTML = '';
+    for (const [k, txt] of D.legende) {
+      const s = document.createElement('span');
+      const c = D.tags[t][k];
+      s.textContent = txt; s.style.background = c[0]; s.style.color = c[1];
+      $('legende').appendChild(s);
+    }
+    for (const tb of ['t-files', 't-agents']) $(tb).querySelector('tbody').innerHTML = '';
+    rendu(true);
+  }
+
+  function appliquerPrefs() {
+    root.style.setProperty('--police', '"' + prefs.police + '",system-ui,sans-serif');
+    document.body.classList.toggle('gras', prefs.gras);
+    $('b-gras').textContent = prefs.gras ? 'Gras ✓' : 'Gras';
+    $('b-aj').textContent = prefs.ajuste ? 'Ajusté' : 'Manuel';
+    $('b-ban').textContent = prefs.banniere ? 'Bannière ✓' : 'Bannière';
+  }
+
+  function entete(id, cols, num) {
+    const th = $(id).querySelector('thead');
+    th.innerHTML = '<tr>' + cols.map((c) => '<th>' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</th>').join('') + '</tr>';
+  }
+
+  function majTable(id, rows, cols, num) {
+    const tb = $(id).querySelector('tbody'), t = theme(), couleurs = D.tags[t];
+    if (tb.rows.length !== rows.length) {
+      tb.innerHTML = '';
+      for (const r of rows) {
+        const tr = tb.insertRow();
+        if (r.tag === 'titre') { tr.className = 'titre'; const td = tr.insertCell(); td.colSpan = cols; }
+        else for (let i = 0; i < cols; i++) { const td = tr.insertCell(); if (num.includes(i)) td.className = 'n'; }
+      }
+    }
+    rows.forEach((r, i) => {
+      const tr = tb.rows[i], c = couleurs[r.tag] || couleurs[''], titre = r.tag === 'titre';
+      if (titre !== (tr.className === 'titre')) { tb.innerHTML = ''; return majTable(id, rows, cols, num); }
+      if (tr.dataset.tag !== r.tag) { tr.dataset.tag = r.tag; tr.style.background = c[0]; tr.style.color = c[1]; if (titre) for (const td of tr.cells) { td.style.background = c[0]; td.style.color = c[1]; } }
+      if (titre) { if (tr.cells[0].textContent !== r.cells[0]) tr.cells[0].textContent = r.cells[0]; return; }
+      r.cells.forEach((v, j) => { const td = tr.cells[j]; v = String(v); if (td.textContent !== v) td.textContent = v; td.style.background = c[0]; td.style.color = c[1]; });
+    });
+  }
+
+  function rendu(force) {
+    if (!D) return;
+    document.title = D.titre;
+    $('titre').textContent = D.titre;
+    const ct = $('contacts');
+    if (ct.textContent !== D.contacts.join('')) { ct.textContent = ''; for (const c of D.contacts) { const s = document.createElement('span'); s.className = 'ct'; s.textContent = c; ct.appendChild(s); } }
+    $('sync').textContent = D.sync ? 'Dernière synchro : ' + D.sync : '';
+    const e = $('etat');
+    if (D.etat) { e.style.display = 'block'; e.textContent = D.etat.texte; e.style.background = D.etat.bg; e.style.color = D.etat.fg; } else e.style.display = 'none';
+    if (!$('t-files').tHead.rows.length || force) { entete('t-files', D.cols_q); entete('t-agents', D.cols_a); }
+    majTable('t-files', D.files, D.cols_q.length, NUM_Q);
+    majTable('t-agents', D.agents, D.cols_a.length, NUM_A);
+    const o = $('octo'); const parts = D.octo;
+    if (o.children.length !== parts.length) { o.innerHTML = ''; parts.forEach(() => o.appendChild(document.createElement('span'))); }
+    parts.forEach((p, i) => { if (o.children[i].textContent !== p) o.children[i].textContent = p; });
+    $('pied-txt').textContent = D.titre + ' v' + D.version + (D.pied ? ' - ' + D.pied : '');
+    $('logo').hidden = !D.logo;
+    const m = $('msg'), msg = perdu ? 'Connexion au moniteur perdue — nouvel essai…' : D.message;
+    m.style.display = msg ? 'block' : 'none'; if (m.textContent !== msg) m.textContent = msg || '';
+    const g = $('gim');
+    const ban = D.gim.actif && prefs.banniere;
+    if (!ban) {
+      const r = $('bas').getBoundingClientRect(), cs = (id, k) => parseFloat(getComputedStyle($(id))[k]) || 0;
+      if (r.height) hPied = r.height + cs('legende', 'marginTop') + cs('pied', 'marginBottom');
+    }
+    const ouv = ban && hPied > 0;
+    g.style.height = ouv ? hPied + 'px' : '';
+    g.style.fontSize = ouv ? Math.max(26, hPied * 0.4) + 'px' : '';
+    g.style.marginTop = ouv ? '0' : '';
+    g.classList.toggle('on', ban);
+    $('bas').classList.toggle('cache', ban);
+    g.classList.toggle('flash', ban && D.gim.ouverture);
+    if (ban) {
+      const img = $('gim-img'), url = BASE + '/logo-dark.png';
+      $('gim-lg').style.display = D.logo ? '' : 'none';
+      if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+      const sp = g.querySelector('.def span'), t = D.gim.bandeau + '     •     ';
+      const tx = sp.querySelector('.txt');
+      if (tx.textContent !== t) tx.textContent = t;
+      if (!D.gim.ouverture) {
+        const em = parseFloat(getComputedStyle(g).fontSize), dur = Math.max(2, Math.round(sp.offsetWidth / ((D.gim.vitesse || 5) * em) * 2) / 2);
+        if (sp.dataset.d !== String(dur)) { sp.dataset.d = String(dur); sp.style.animationDuration = dur + 's'; }
+      }
+    }
+    $('b-gim').textContent = D.gim.actif ? 'Terminer GIM' : 'Démarrer GIM';
+    $('b-mod').hidden = !D.gim.actif;
+  }
+
+  /* ---- mise à l'échelle : rien ne doit jamais être coupé ---- */
+  const setFs = (v) => { fs = v; root.style.setProperty('--fs', v + 'px'); };
+  const setPads = (q, a) => { padExtra = q || a; root.style.setProperty('--padq', q + 'px'); root.style.setProperty('--pada', a + 'px'); };
+  function appliquerSep() {
+    const nq = D.files.length, na = D.agents.length, libre = nat.libre;
+    if (libre <= 0 || !(nq + na)) { setPads(0, 0); return; }
+    const f = prefs.sep == null ? nq / (nq + na) : prefs.sep, cap = prefs.sep == null ? fs : fs * 4;
+    setPads(nq ? Math.min(libre * f / (nq * 2), cap) : 0, na ? Math.min(libre * (1 - f) / (na * 2), cap) : 0);
+    if (deborde()) setPads(0, 0);
+  }
+  function deborde() {
+    const c = $('contenu');
+    if (c.offsetHeight > innerHeight + 1 || document.body.scrollWidth > innerWidth + 1) return true;
+    return [...document.querySelectorAll('table')].some((t) => t.scrollWidth > t.parentElement.clientWidth + 1);
+  }
+  function ajusterEntete() {
+    const t = $('tete');
+    t.classList.remove('compact', 'mini');
+    const trop = () => t.scrollWidth > t.clientWidth + 1;
+    if (trop()) { t.classList.add('compact'); if (trop()) t.classList.add('mini'); }
+  }
+  function ajusterTout() {
+    if (!D) return;
+    ajusterEntete();
+    document.body.classList.remove('defile');
+    setPads(0, 0);
+    let lo = MIN, hi = prefs.ajuste ? MAX : Math.max(MIN, 16 * prefs.scale);
+    setFs(hi);
+    if (deborde()) {
+      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; setFs(mid); if (deborde()) hi = mid; else lo = mid; }
+      setFs(lo);
+    }
+    if (deborde()) document.body.classList.add('defile');
+    nat.libre = innerHeight - $('contenu').offsetHeight;
+    nat.q = $('t-files').offsetHeight;
+    appliquerSep();
+  }
+  function reduireSiBesoin() {
+    if (!deborde()) return;
+    if (padExtra) { setPads(0, 0); if (!deborde()) return; }
+    while (deborde() && fs > MIN) setFs(fs - 0.5);
+    if (deborde()) document.body.classList.add('defile');
+  }
+
+  /* ---- données ---- */
+  let enCours = false, premier = true;
+  async function trouver() {
+    for (let p = 8090; p <= 8100; p++) {
+      try { const r = await fetch('http://localhost:' + p + '/api/etat', {cache: 'no-store'}); if (r.ok) { BASE = 'http://localhost:' + p; return true; } } catch (e) {}
+    }
+    return false;
+  }
+  async function lire() {
+    if (enCours) return;
+    enCours = true;
+    try {
+      if (location.protocol === 'file:' && !BASE && !(await trouver())) throw new Error('moniteur introuvable');
+      const r = await fetch(BASE + '/api/etat', {cache: 'no-store'});
+      if (!r.ok) throw new Error(r.status);
+      const neuf = await r.json();
+      const themeNeuf = !D;
+      D = neuf; perdu = false;
+      if (themeNeuf) appliquerTheme(); else rendu(false);
+      const sg = D.gim.actif + '|' + D.gim.texte + '|' + D.gim.ouverture;
+      if (premier || sg !== sigGim) { sigGim = sg; premier = false; ajusterTout(); } else reduireSiBesoin();
+    } catch (e) {
+      perdu = true; if (location.protocol === 'file:') BASE = '';
+      if (D) rendu(false);
+    } finally { enCours = false; }
+  }
+
+  async function envoyerGim(corps) {
+    const r = await fetch(BASE + '/api/gim', {method: 'POST', headers: {'X-Moniteur': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(corps)});
+    if (!r.ok) throw new Error(r.status);
+    await lire();
+  }
+
+  /* ---- boutons ---- */
+  const PE_ENTRER = 'M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4', PE_SORTIR = 'M5.5 1.5v4h-4M14.5 5.5h-4v-4M10.5 14.5v-4h4M1.5 10.5h4v4';
+  if (!document.fullscreenEnabled) $('b-pe').hidden = true;
+  const basculerPleinEcran = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+  $('b-pe').onclick = basculerPleinEcran;
+  document.addEventListener('keydown', (e) => { if (e.key === 'F11' && document.fullscreenEnabled) { e.preventDefault(); basculerPleinEcran(); } });
+  document.addEventListener('fullscreenchange', () => {
+    const plein = !!document.fullscreenElement;
+    $('pe-ico').setAttribute('d', plein ? PE_SORTIR : PE_ENTRER);
+    $('b-pe').title = $('b-pe').ariaLabel = plein ? 'Quitter le plein écran' : 'Plein écran';
+  });
+  let modif = false;
+  function ouvrirGim(modifier) {
+    modif = modifier;
+    $('gim-texte').value = modifier ? D.gim.texte : '';
+    $('gim-desc').value = modifier ? D.gim.description || '' : '';
+    const v = modifier ? D.gim.vitesse || 5 : 5;
+    $('gim-vit').value = [...$('gim-vit').options].reduce((m, o) => Math.abs(o.value - v) < Math.abs(m.value - v) ? o : m).value;
+    $('gim-dlg').textContent = modifier ? 'Modifier la GIM' : 'Démarrer la GIM ?';
+    $('gim-expl').hidden = modifier;
+    $('gim-ok').textContent = modifier ? 'Enregistrer' : 'Démarrer la GIM';
+    $('d-gim').showModal();
+    $('gim-texte').focus();
+  }
+  $('b-gim').onclick = () => { if (!D) return; if (D.gim.actif) $('d-fin').showModal(); else ouvrirGim(false); };
+  $('b-mod').onclick = () => { if (D && D.gim.actif) ouvrirGim(true); };
+  $('gim-non').onclick = () => $('d-gim').close();
+  $('f-gim').onsubmit = () => { envoyerGim({action: modif ? 'modifier' : 'demarrer', texte: $('gim-texte').value, description: $('gim-desc').value, vitesse: parseFloat($('gim-vit').value)}).catch(() => alertePerdu()); };
+  $('fin-non').onclick = () => $('d-fin').close();
+  $('fin-oui').onclick = () => { $('d-fin').close(); envoyerGim({action: 'terminer'}).catch(() => alertePerdu()); };
+  function alertePerdu() { perdu = true; rendu(false); }
+  $('b-aj').onclick = () => { prefs.ajuste = !prefs.ajuste; sauver(); appliquerPrefs(); ajusterTout(); };
+  $('b-moins').onclick = () => { prefs.ajuste = false; prefs.scale = Math.max(0.4, prefs.scale - 0.1); sauver(); appliquerPrefs(); ajusterTout(); };
+  $('b-plus').onclick = () => { prefs.ajuste = false; prefs.scale = Math.min(3, prefs.scale + 0.1); sauver(); appliquerPrefs(); ajusterTout(); };
+  $('b-theme').onclick = () => { prefs.theme = {auto: 'light', light: 'dark', dark: 'auto'}[prefs.theme] || 'auto'; sauver(); titreTheme(); appliquerTheme(); ajusterTout(); };
+  const titreTheme = () => { $('b-theme').textContent = 'Thème : ' + (prefs.theme === 'auto' ? 'Auto (' + (theme() === 'Dark' ? 'sombre' : 'clair') + ')' : prefs.theme === 'dark' ? 'Sombre' : 'Clair'); };
+  $('b-gras').onclick = () => { prefs.gras = !prefs.gras; sauver(); appliquerPrefs(); ajusterTout(); };
+  $('b-ban').onclick = () => { prefs.banniere = !prefs.banniere; sauver(); appliquerPrefs(); rendu(false); ajusterTout(); };
+  let menuEl = null;
+  const fermerMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } };
+  function ouvrirMenu(ancre, items) {
+    fermerMenu();
+    const m = document.createElement('div');
+    m.id = 'menu';
+    for (const it of items) { const b = document.createElement('button'); b.textContent = it.txt; b.onclick = () => { fermerMenu(); it.fn(); }; m.appendChild(b); }
+    document.body.appendChild(m);
+    const r = ancre.getBoundingClientRect();
+    m.style.left = Math.max(0, Math.min(r.left, innerWidth - m.offsetWidth)) + 'px';
+    m.style.top = r.bottom + 'px';
+    menuEl = m;
+  }
+  const menuPolice = (ancre) => ouvrirMenu(ancre, POLICES.map((p) => ({txt: (p === prefs.police ? '✓ ' : '    ') + p, fn: () => { prefs.police = p; sauver(); appliquerPrefs(); ajusterTout(); }})));
+  $('b-police').onclick = () => menuPolice($('b-police'));
+  $('b-menu').onclick = () => {
+    const infos = $('tete').classList.contains('mini') ? [...document.querySelectorAll('#tete .ct'), $('sync')].filter((e) => e.textContent).map((e) => ({txt: e.textContent, fn: () => {}})) : [];
+    ouvrirMenu($('b-menu'), infos.concat([...document.querySelectorAll('#tete .opt')].map((b) => ({txt: b.textContent, fn: () => (b.id === 'b-police' ? menuPolice($('b-menu')) : b.click())}))));
+  };
+  const sep = $('sep');
+  sep.addEventListener('pointerdown', (e) => { sep.setPointerCapture(e.pointerId); sep.classList.add('on'); });
+  sep.addEventListener('pointermove', (e) => {
+    if (!sep.classList.contains('on') || nat.libre <= 0) return;
+    prefs.sep = Math.min(1, Math.max(0, (e.clientY - $('t-files').getBoundingClientRect().top - nat.q) / nat.libre));
+    appliquerSep();
+  });
+  const finSep = () => { if (sep.classList.contains('on')) { sep.classList.remove('on'); sauver(); } };
+  sep.addEventListener('pointerup', finSep);
+  sep.addEventListener('pointercancel', finSep);
+  sep.addEventListener('dblclick', () => { prefs.sep = null; sauver(); appliquerSep(); });
+  document.addEventListener('click', (e) => { if (menuEl && !menuEl.contains(e.target)) fermerMenu(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerMenu(); });
+  $('b-aide').onclick = () => {
+    $('aide-txt').innerHTML = '<p><b>Moniteur — page web</b> (lecture seule)</p>' +
+      '<p>Files et agents sont ceux de Moniteur.pyw, qui doit rester ouvert. Les couleurs ont le même sens que dans le programme (voir la légende).</p>' +
+      '<p><b>GIM</b> : « Démarrer GIM » remplace le pied de page par une bannière rouge qui défile, sur cette page et sur les fenêtres du moniteur ; « Modifier la GIM » (visible pendant la GIM) change le titre, la description et la vitesse de défilement ; « Terminer GIM » la retire et ramène le pied de page.</p>' +
+      '<p><b>Taille</b> : Ajusté remplit l\'écran sans rien couper ; Manuel + A− / A+ fixe un maximum (le texte rapetisse quand même si besoin). Le bouton aux quatre flèches (à droite de la GIM) passe en plein écran et en sort, comme la touche F11. L\'en-tête reste sur une seule ligne : ☰ regroupe les boutons (et, au besoin, les contacts) quand la place manque. Le trait entre Files et Agents se glisse pour répartir l\'espace libre (double-clic : automatique). « Bannière » affiche ou masque la bannière GIM dans cette page seulement. Pensée pour 1080×1920 à 150 %, elle s\'adapte aux autres formats.</p>';
+    $('d-aide').showModal();
+  };
+  $('aide-ok').onclick = () => $('d-aide').close();
+
+  let minuterie = null;
+  addEventListener('resize', () => { clearTimeout(minuterie); minuterie = setTimeout(ajusterTout, 300); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (prefs.theme === 'auto') { appliquerTheme(); ajusterTout(); } });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (D) ajusterTout(); });
+
+  appliquerPrefs();
+  titreTheme();
+  lire();
+  setInterval(lire, 1000);
+})();
+</script>
+</body>
+</html>
